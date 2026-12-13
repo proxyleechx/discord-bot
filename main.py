@@ -74,10 +74,22 @@ async def legitcheck(interaction: discord.Interaction):
     await interaction.response.send_message("✅ Posted.", ephemeral=True)
 
 
+@bot.tree.error
+async def on_app_error(interaction, error):
+    try:
+        await interaction.response.send_message(f"⚠️ {error}", ephemeral=True)
+    except discord.InteractionResponded:
+        await interaction.followup.send(f"⚠️ {error}", ephemeral=True)
+
+
 @bot.event
 async def on_ready():
     bot.add_view(ShopView())
-    await bot.tree.sync(guild=discord.Object(id=GUILD_ID))
+    try:
+        synced = await bot.tree.sync(guild=discord.Object(id=GUILD_ID))
+        print(f"Synced {len(synced)} commands to guild {GUILD_ID}")
+    except Exception as e:
+        print(f"Command sync failed: {e}")
     await update_stats()
     stats_loop.start()
     if SHOP_CHANNEL_ID:
