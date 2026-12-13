@@ -12,9 +12,12 @@ intents.voice_states = True
 bot = discord.Client(intents=intents)
 
 GUILD_ID         = int(os.getenv("GUILD_ID"))
-VOICE_STAT_CH_ID = int(os.getenv("VOICE_STAT_CHANNEL_ID"))   # voice channel renamed with member count
-CUST_STAT_CH_ID  = int(os.getenv("CUST_STAT_CHANNEL_ID"))    # voice channel renamed with customers count
+VOICE_STAT_CH_ID = int(os.getenv("VOICE_STAT_CHANNEL_ID"))
+CUST_STAT_CH_ID  = int(os.getenv("CUST_STAT_CHANNEL_ID"))
 CUSTOMERS_ROLE   = os.getenv("CUSTOMERS_ROLE_NAME", "customers")
+# use {count} as placeholder, e.g. "Members in Voice: {count}"
+VOICE_TEMPLATE   = os.getenv("VOICE_CHANNEL_TEMPLATE", "Members in Voice: {count}")
+CUST_TEMPLATE    = os.getenv("CUST_CHANNEL_TEMPLATE", "Customers: {count}")
 
 
 async def update_stats():
@@ -22,13 +25,11 @@ async def update_stats():
     if guild is None:
         return
 
-    # count members currently in any voice channel
     voice_count = sum(
         1 for m in guild.members
         if m.voice and m.voice.channel is not None
     )
 
-    # count members with the customers role
     role = discord.utils.get(guild.roles, name=CUSTOMERS_ROLE)
     cust_count = len(role.members) if role else 0
 
@@ -36,12 +37,12 @@ async def update_stats():
     cust_ch  = guild.get_channel(CUST_STAT_CH_ID)
 
     if voice_ch:
-        new_name = f"Members in Voice: {voice_count}"
+        new_name = VOICE_TEMPLATE.format(count=voice_count)
         if voice_ch.name != new_name:
             await voice_ch.edit(name=new_name)
 
     if cust_ch:
-        new_name = f"Customers: {cust_count}"
+        new_name = CUST_TEMPLATE.format(count=cust_count)
         if cust_ch.name != new_name:
             await cust_ch.edit(name=new_name)
 
@@ -59,7 +60,6 @@ async def on_ready():
 
 @bot.event
 async def on_voice_state_update(member, before, after):
-    # update immediately on voice join/leave
     if before.channel != after.channel:
         await update_stats()
 
