@@ -21,20 +21,30 @@ def _files(qty):
     return "File" if qty == 1 else "Files"
 
 
-def build_shop_embed():
-    lines = [f"{ARROW}  **1 File = 64 HQ Working 📷's**\n"]
+def build_shop_embed(guild=None):
+    rows = []
     for qty in range(1, 6):
         disc = DISCOUNTS[qty]
-        line = f"{ARROW}  **{qty} {_files(qty)}** — **${_total(qty):.2f}**"
+        row = f"{ARROW} `{qty} {_files(qty):<5}`  "
         if disc:
-            line += f"  **({disc}% OFF)**"
-        lines.append(line)
+            row += f"~~${FILE_PRICE * qty:.2f}~~  **${_total(qty):.2f}**  **({disc}% OFF)**"
+        else:
+            row += f"**${_total(qty):.2f}**"
+        rows.append(row)
 
-    embed = discord.Embed(description="\n".join(lines), color=0x2B2D31)
-    embed.set_author(name="Premium Files")
+    embed = discord.Embed(
+        description=(
+            "# Premium Files\n"
+            "> **1 File** = **64** HQ Working 📷's\n"
+            "\n" + "\n".join(rows)
+        ),
+        color=0x8B5CF6,
+    )
+    if guild and guild.icon:
+        embed.set_thumbnail(url=guild.icon.url)
     if BANNER_URL:
         embed.set_image(url=BANNER_URL)
-    embed.set_footer(text="Select quantity below to purchase")
+    embed.set_footer(text="Select an amount below  •  Crypto payments")
     return embed
 
 
@@ -59,13 +69,14 @@ class PurchaseSelect(discord.ui.Select):
     def __init__(self):
         options = [
             discord.SelectOption(
-                label=f"{qty} {_files(qty)}",
-                description=f"${_total(qty):.2f}" + (f" — {DISCOUNTS[qty]}% OFF" if DISCOUNTS[qty] else ""),
+                label=f"{qty} {_files(qty)}  —  ${_total(qty):.2f}",
+                description=f"{qty * 64} HQ photos" + (f"  •  {DISCOUNTS[qty]}% OFF" if DISCOUNTS[qty] else ""),
+                emoji="📁",
                 value=str(qty),
             )
             for qty in range(1, 6)
         ]
-        super().__init__(placeholder="Select amount of files...", options=options, custom_id="shop:select")
+        super().__init__(placeholder="🛒  Choose your amount", options=options, custom_id="shop:select")
 
     async def callback(self, interaction):
         qty = int(self.values[0])
@@ -108,6 +119,6 @@ class ShopView(discord.ui.View):
 async def post_shop(channel):
     async for msg in channel.history(limit=50):
         if msg.author == channel.guild.me and msg.embeds:
-            await msg.edit(embed=build_shop_embed(), view=ShopView())
+            await msg.edit(embed=build_shop_embed(channel.guild), view=ShopView())
             return
-    await channel.send(embed=build_shop_embed(), view=ShopView())
+    await channel.send(embed=build_shop_embed(channel.guild), view=ShopView())
