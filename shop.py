@@ -106,7 +106,7 @@ class PurchaseSelect(discord.ui.Select):
         pay_link  = invoice.get("payLink")
 
         if track_id and pay_link:
-            pending[track_id] = {"thread": thread, "member": interaction.user}
+            pending[track_id] = {"thread": thread, "member": interaction.user, "qty": qty}
             await thread.send(embed=build_payment_embed(qty, pay_link))
         else:
             await thread.send("⚠️ Failed to generate invoice, please contact an admin.")
