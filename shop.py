@@ -70,7 +70,7 @@ class PurchaseSelect(discord.ui.Select):
         options = [
             discord.SelectOption(
                 label=f"{qty} {_files(qty)}  —  ${_total(qty):.2f}",
-                description=f"{qty * 64} HQ photos" + (f"  •  {DISCOUNTS[qty]}% OFF" if DISCOUNTS[qty] else ""),
+                description=f"{qty * 64} HQ Working Cameras" + (f"  •  {DISCOUNTS[qty]}% OFF" if DISCOUNTS[qty] else ""),
                 emoji="📁",
                 value=str(qty),
             )
