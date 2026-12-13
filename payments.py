@@ -23,7 +23,10 @@ async def create_invoice(amount, pay_currency, network=None, description=""):
         body["network"] = network
     async with aiohttp.ClientSession() as s:
         async with s.post(f"{API}/payment/white-label", headers=HEADERS, json=body) as r:
-            return (await r.json()).get("data", {})
+            res = await r.json()
+            if not res.get("data", {}).get("address"):
+                print(f"[oxapay] create_invoice failed ({r.status}): {res}")
+            return res.get("data", {})
 
 
 async def _check(track_id):
