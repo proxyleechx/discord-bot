@@ -86,7 +86,9 @@ async def on_app_error(interaction, error):
 async def on_ready():
     bot.add_view(ShopView())
     try:
-        synced = await bot.tree.sync(guild=discord.Object(id=GUILD_ID))
+        guild = discord.Object(id=GUILD_ID)
+        bot.tree.copy_global_to(guild=guild)
+        synced = await bot.tree.sync(guild=guild)
         print(f"Synced {len(synced)} commands to guild {GUILD_ID}")
     except Exception as e:
         print(f"Command sync failed: {e}")
