@@ -15,14 +15,13 @@ FILE_PRICE = 2.49
 DISCOUNTS  = {1: 0, 3: 10, 5: 15, 10: 25}
 QTYS       = list(DISCOUNTS)
 
-# (label, pay_currency, network, emoji) — swap the emoji for a custom one like <:btc:123456789>
+# (label, pay_currency, network, emoji)
 CRYPTOS = [
-    ("Bitcoin", "BTC", None, "₿"),
-    ("Litecoin", "LTC", None, "Ł"),
-    ("Ethereum", "ETH", None, "Ξ"),
-    ("USDT (TRC20)", "USDT", "TRC20", "₮"),
-    ("Solana", "SOL", None, "◎"),
-    ("TRON", "TRX", None, "🪙"),
+    ("Bitcoin", "BTC", None, "<:bitcoin:1581687442375708843>"),
+    ("Litecoin", "LTC", None, "<:litecoin:1581687448046538792>"),
+    ("Ethereum", "ETH", None, "<:eth:1581687434880753875>"),
+    ("USDT (TRC20)", "USDT", "TRC20", "<:usdt:1581687437443469312>"),
+    ("Solana", "SOL", None, "<:solana:1581687451263565965>"),
 ]
 
 
@@ -136,6 +135,12 @@ class PurchaseSelect(discord.ui.Select):
     async def callback(self, interaction):
         qty = int(self.values[0])
         await interaction.response.defer(ephemeral=True)
+
+        # one open order per user — match by name, survives restart (limit: same display name collides)
+        for t in interaction.channel.threads:
+            if t.name == f"order — {interaction.user.name}" and not t.archived:
+                await interaction.followup.send(f"You already have an open order: {t.mention}", ephemeral=True)
+                return
 
         thread = await interaction.channel.create_thread(
             name=f"order — {interaction.user.name}",
