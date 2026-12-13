@@ -15,6 +15,7 @@ GUILD_ID         = int(os.getenv("GUILD_ID"))
 VOICE_STAT_CH_ID = int(os.getenv("VOICE_STAT_CHANNEL_ID"))
 CUST_STAT_CH_ID  = int(os.getenv("CUST_STAT_CHANNEL_ID"))
 CUSTOMERS_ROLE   = os.getenv("CUSTOMERS_ROLE_NAME", "customers")
+AUTO_ROLE_ID     = int(os.getenv("AUTO_ROLE_ID", "1581665848727445544"))
 # use {count} as placeholder, e.g. "Members in Voice: {count}"
 VOICE_TEMPLATE   = os.getenv("VOICE_CHANNEL_TEMPLATE", "Members in Voice: {count}")
 CUST_TEMPLATE    = os.getenv("CUST_CHANNEL_TEMPLATE", "Customers: {count}")
@@ -56,6 +57,13 @@ async def stats_loop():
 async def on_ready():
     print(f"Logged in as {bot.user}")
     stats_loop.start()
+
+
+@bot.event
+async def on_member_join(member):
+    role = member.guild.get_role(AUTO_ROLE_ID)
+    if role:
+        await member.add_roles(role)
 
 
 @bot.event
