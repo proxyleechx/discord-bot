@@ -1,8 +1,10 @@
 import discord
 from discord.ext import tasks
+import asyncio
 import os
 from dotenv import load_dotenv
 from shop import ShopView, post_shop
+from payments import payment_checker
 
 load_dotenv()
 
@@ -52,6 +54,7 @@ async def on_ready():
     await update_stats()
     stats_loop.start()
     await post_shop(bot)
+    asyncio.create_task(payment_checker())
     print(f"Logged in as {bot.user}")
 
 

@@ -1,6 +1,7 @@
 import discord
 import os
 from dotenv import load_dotenv
+from payments import create_invoice, pending
 
 load_dotenv()
 
@@ -44,6 +45,14 @@ def build_order_embed(member, qty):
     return embed
 
 
+def build_payment_embed(qty, pay_link):
+    embed = discord.Embed(title="💳 Platba", color=0xFEE75C)
+    embed.add_field(name="Částka", value=f"{CURRENCY}{_total(qty):.2f}", inline=True)
+    embed.add_field(name="Platební odkaz", value=f"[👉 Zaplatit kryptem]({pay_link})", inline=False)
+    embed.set_footer(text="Platba expiruje za 30 minut")
+    return embed
+
+
 class PurchaseSelect(discord.ui.Select):
     def __init__(self):
         options = [
@@ -59,6 +68,7 @@ class PurchaseSelect(discord.ui.Select):
     async def callback(self, interaction):
         qty = int(self.values[0])
         await interaction.response.defer(ephemeral=True)
+
         thread = await interaction.channel.create_thread(
             name=f"objednávka — {interaction.user.name}",
             type=discord.ChannelType.private_thread,
@@ -71,7 +81,19 @@ class PurchaseSelect(discord.ui.Select):
                 for m in role.members:
                     if not m.bot:
                         await thread.add_user(m)
+
         await thread.send(embed=build_order_embed(interaction.user, qty))
+
+        invoice = await create_invoice(_total(qty), f"{qty} {_label(qty)}")
+        track_id = invoice.get("trackId")
+        pay_link  = invoice.get("payLink")
+
+        if track_id and pay_link:
+            pending[track_id] = {"thread": thread, "member": interaction.user}
+            await thread.send(embed=build_payment_embed(qty, pay_link))
+        else:
+            await thread.send("⚠️ Nepodařilo se vytvořit platbu, kontaktuj admina.")
+
         await interaction.followup.send(f"✅ Thread vytvořen: {thread.mention}", ephemeral=True)
 
 
