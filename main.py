@@ -15,10 +15,11 @@ bot = discord.Client(intents=intents)
 GUILD_ID         = int(os.getenv("GUILD_ID"))
 VOICE_STAT_CH_ID = int(os.getenv("VOICE_STAT_CHANNEL_ID"))
 CUST_STAT_CH_ID  = int(os.getenv("CUST_STAT_CHANNEL_ID"))
-CUSTOMERS_ROLE   = os.getenv("CUSTOMERS_ROLE_NAME", "customers")
 AUTO_ROLE_ID     = int(os.getenv("AUTO_ROLE_ID", "1581665848727445544"))
-VOICE_TEMPLATE   = os.getenv("VOICE_CHANNEL_TEMPLATE", "Members in Voice: {count}")
-CUST_TEMPLATE    = os.getenv("CUST_CHANNEL_TEMPLATE", "Customers: {count}")
+
+VOICE_TEMPLATE = "〢👥-Users: {count}"
+CUST_TEMPLATE  = "〢🛒-Clıents: {count}"
+CUSTOMERS_ROLE = "customers"
 
 
 async def update_stats():
@@ -47,7 +48,7 @@ async def stats_loop():
 
 @bot.event
 async def on_ready():
-    bot.add_view(ShopView())  # re-register persistent view on restart
+    bot.add_view(ShopView())
     await update_stats()
     stats_loop.start()
     await post_shop(bot)
