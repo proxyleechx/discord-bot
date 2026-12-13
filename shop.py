@@ -27,16 +27,20 @@ def build_shop_embed(guild=None):
         disc = DISCOUNTS[qty]
         row = f"{ARROW} `{qty} {_files(qty):<5}`  "
         if disc:
-            row += f"~~${FILE_PRICE * qty:.2f}~~  **${_total(qty):.2f}**  **({disc}% OFF)**"
+            row += f"~~${FILE_PRICE * qty:.2f}~~  ${_total(qty):.2f}  **({disc}% OFF)**"
         else:
-            row += f"**${_total(qty):.2f}**"
+            row += f"${_total(qty):.2f}"
         rows.append(row)
 
     embed = discord.Embed(
         description=(
             "# Premium Files\n"
             "> **1 File** = **64** HQ Working 📷's\n"
-            "\n" + "\n".join(rows)
+            "\n"
+            f"{ARROW} **File Delivery:** Automatic\n"
+            f"{ARROW} **Payment:** Crypto\n"
+            "### Pricing\n"
+            + "\n".join(rows)
         ),
         color=0x8B5CF6,
     )
