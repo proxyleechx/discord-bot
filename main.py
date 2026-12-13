@@ -1,9 +1,10 @@
 import discord
-from discord.ext import tasks
+from discord.ext import commands, tasks
+from discord import app_commands
 import asyncio
 import os
 from dotenv import load_dotenv
-from shop import ShopView, post_shop
+from shop import ShopView, post_shop, build_shop_embed
 from payments import payment_checker
 
 load_dotenv()
@@ -12,12 +13,13 @@ intents = discord.Intents.default()
 intents.members = True
 intents.voice_states = True
 
-bot = discord.Client(intents=intents)
+bot = commands.Bot(command_prefix="!", intents=intents)
 
 GUILD_ID         = int(os.getenv("GUILD_ID"))
 VOICE_STAT_CH_ID = int(os.getenv("VOICE_STAT_CHANNEL_ID"))
 CUST_STAT_CH_ID  = int(os.getenv("CUST_STAT_CHANNEL_ID"))
 AUTO_ROLE_ID     = int(os.getenv("AUTO_ROLE_ID", "1581665848727445544"))
+SHOP_CHANNEL_ID  = int(os.getenv("SHOP_CHANNEL_ID", "0"))
 
 VOICE_TEMPLATE = "〢👥-Users: {count}"
 CUST_TEMPLATE  = "〢🛒-Clıents: {count}"
@@ -48,12 +50,24 @@ async def stats_loop():
     await update_stats()
 
 
+@bot.tree.command(name="purchasing", description="Post the shop embed in this channel")
+@app_commands.checks.has_permissions(administrator=True)
+async def purchasing(interaction: discord.Interaction):
+    await interaction.response.defer(ephemeral=True)
+    await post_shop(interaction.channel)
+    await interaction.followup.send("✅ Shop embed posted.", ephemeral=True)
+
+
 @bot.event
 async def on_ready():
     bot.add_view(ShopView())
+    await bot.tree.sync(guild=discord.Object(id=GUILD_ID))
     await update_stats()
     stats_loop.start()
-    await post_shop(bot)
+    if SHOP_CHANNEL_ID:
+        ch = bot.get_channel(SHOP_CHANNEL_ID)
+        if ch:
+            await post_shop(ch)
     asyncio.create_task(payment_checker())
     print(f"Logged in as {bot.user}")
 

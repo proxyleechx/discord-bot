@@ -45,8 +45,8 @@ async def payment_checker():
                 role = discord.utils.get(member.guild.roles, name="customers")
                 if role:
                     await member.add_roles(role)
-                await info["thread"].send(f"✅ Platba potvrzena! {member.mention} Soubory ti brzy pošleme.")
+                await info["thread"].send(f"✅ Payment confirmed! {member.mention} You'll receive your files shortly.")
                 del pending[track_id]
             elif status in ("Expired", "Cancelled"):
-                await info["thread"].send("❌ Platba expirovala nebo byla zrušena.")
+                await info["thread"].send("❌ Payment expired or was cancelled.")
                 del pending[track_id]
