@@ -11,7 +11,19 @@ BANNER_URL      = os.getenv("SHOP_BANNER_URL", "")
 
 ARROW      = "<a:arrow:1581679961100525699>"
 FILE_PRICE = 2.49
-DISCOUNTS  = {1: 0, 2: 10, 3: 15, 4: 20, 5: 25}
+# qty -> discount %
+DISCOUNTS  = {1: 0, 3: 10, 5: 15, 10: 25}
+QTYS       = list(DISCOUNTS)
+
+# (label, pay_currency, network)
+CRYPTOS = [
+    ("Bitcoin", "BTC", None),
+    ("Litecoin", "LTC", None),
+    ("Ethereum", "ETH", None),
+    ("USDT (TRC20)", "USDT", "TRC20"),
+    ("Solana", "SOL", None),
+    ("TRON", "TRX", None),
+]
 
 
 def _total(qty):
@@ -23,9 +35,9 @@ def _files(qty):
 
 def build_shop_embed(guild=None):
     rows = []
-    for qty in range(1, 6):
+    for qty in QTYS:
         disc = DISCOUNTS[qty]
-        row = f"{ARROW} `{qty} {_files(qty):<5}`  "
+        row = f"{ARROW} `{qty:>2} {_files(qty):<5}`  "
         if disc:
             row += f"~~${FILE_PRICE * qty:.2f}~~  ${_total(qty):.2f}  **({disc}% OFF)**"
         else:
@@ -63,10 +75,50 @@ def build_order_embed(member, qty):
     return embed
 
 
-def build_payment_embed(qty, pay_link):
-    embed = discord.Embed(description=f"### 💳  Payment\n{ARROW}  **Amount:** ${_total(qty):.2f}\n{ARROW}  [**Pay with crypto →**]({pay_link})", color=0xFEE75C)
-    embed.set_footer(text="Expires in 30 minutes")
+def build_payment_embed(qty, data):
+    embed = discord.Embed(
+        title=f"💳 Payment — {data['pay_currency']}",
+        description=(
+            f"{ARROW} **Send exactly**\n"
+            f"**{data['pay_amount']} {data['pay_currency']}**  ≈  **${_total(qty):.2f}**\n\n"
+            f"{ARROW} **To this address**\n"
+            f"```{data['address']}```"
+        ),
+        color=0x8B5CF6,
+    )
+    if data.get("network"):
+        embed.add_field(name="Network", value=data["network"], inline=True)
+    if data.get("qr_code"):
+        embed.set_thumbnail(url=data["qr_code"])
+    embed.set_footer(text="Auto-confirms within ~1 min of sending  •  Expires in 30 min")
     return embed
+
+
+class CryptoSelect(discord.ui.Select):
+    def __init__(self):
+        options = [
+            discord.SelectOption(label=label, value=f"{code}|{net or ''}", emoji="🪙")
+            for label, code, net in CRYPTOS
+        ]
+        super().__init__(placeholder="🪙  Choose payment currency", options=options)
+
+    async def callback(self, interaction):
+        code, net = self.values[0].split("|")
+        await interaction.response.defer()
+        data = await create_invoice(_total(self.view.qty), code, net or None, f"{self.view.qty} {_files(self.view.qty)}")
+        if not data or not data.get("address"):
+            await interaction.followup.send("⚠️ Failed to generate payment, please contact an admin.")
+            return
+        pending[data["track_id"]] = {"thread": interaction.channel, "member": self.view.buyer, "qty": self.view.qty}
+        await interaction.message.edit(embed=build_payment_embed(self.view.qty, data), view=None)
+
+
+class CryptoView(discord.ui.View):
+    def __init__(self, qty, buyer):
+        super().__init__(timeout=1800)
+        self.qty = qty
+        self.buyer = buyer
+        self.add_item(CryptoSelect())
 
 
 class PurchaseSelect(discord.ui.Select):
@@ -78,7 +130,7 @@ class PurchaseSelect(discord.ui.Select):
                 emoji="📁",
                 value=str(qty),
             )
-            for qty in range(1, 6)
+            for qty in QTYS
         ]
         super().__init__(placeholder="🛒  Choose your amount", options=options, custom_id="shop:select")
 
@@ -100,17 +152,7 @@ class PurchaseSelect(discord.ui.Select):
                         await thread.add_user(m)
 
         await thread.send(embed=build_order_embed(interaction.user, qty))
-
-        invoice = await create_invoice(_total(qty), f"{qty} {_files(qty)}")
-        track_id = invoice.get("trackId")
-        pay_link  = invoice.get("payLink")
-
-        if track_id and pay_link:
-            pending[track_id] = {"thread": thread, "member": interaction.user, "qty": qty}
-            await thread.send(embed=build_payment_embed(qty, pay_link))
-        else:
-            await thread.send("⚠️ Failed to generate invoice, please contact an admin.")
-
+        await thread.send(content="Select your payment currency below:", view=CryptoView(qty, interaction.user))
         await interaction.followup.send(f"Your order thread: {thread.mention}", ephemeral=True)
 
 
