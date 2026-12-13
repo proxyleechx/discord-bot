@@ -18,7 +18,7 @@ pending: dict = {}
 
 
 async def create_invoice(amount, pay_currency, network=None, description=""):
-    body = {"amount": amount, "pay_currency": pay_currency, "lifetime": 30, "description": description}
+    body = {"amount": amount, "currency": "USD", "pay_currency": pay_currency, "lifetime": 30, "description": description}
     if network:
         body["network"] = network
     async with aiohttp.ClientSession() as s:
