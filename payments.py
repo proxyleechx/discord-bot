@@ -52,7 +52,7 @@ async def payment_checker():
             info = pending[track_id]
             if status == "paid":
                 member = info["member"]
-                role = discord.utils.get(member.guild.roles, name="customers")
+                role = discord.utils.get(member.guild.roles, name="Client")
                 if role:
                     await member.add_roles(role)
                 await info["thread"].send(f"✅ Payment confirmed! {member.mention}")

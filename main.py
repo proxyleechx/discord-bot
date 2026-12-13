@@ -11,7 +11,6 @@ load_dotenv()
 
 intents = discord.Intents.default()
 intents.members = True
-intents.voice_states = True
 
 bot = commands.Bot(command_prefix="!", intents=intents)
 
@@ -23,24 +22,29 @@ SHOP_CHANNEL_ID  = int(os.getenv("SHOP_CHANNEL_ID", "0"))
 
 VOICE_TEMPLATE = "〢👥-Users: {count}"
 CUST_TEMPLATE  = "〢🛒-Clıents: {count}"
-CUSTOMERS_ROLE = "customers"
+MEMBERS_ROLE   = "Members"
+CLIENT_ROLE    = "Client"
+
+
+def _role_count(guild, name):
+    role = discord.utils.get(guild.roles, name=name)
+    return len(role.members) if role else 0
 
 
 async def update_stats():
     guild = bot.get_guild(GUILD_ID)
     if guild is None:
         return
-    voice_count = sum(1 for m in guild.members if m.voice and m.voice.channel)
-    role = discord.utils.get(guild.roles, name=CUSTOMERS_ROLE)
-    cust_count = len(role.members) if role else 0
+    members_count = _role_count(guild, MEMBERS_ROLE)
+    client_count  = _role_count(guild, CLIENT_ROLE)
     voice_ch = guild.get_channel(VOICE_STAT_CH_ID)
     cust_ch  = guild.get_channel(CUST_STAT_CH_ID)
     if voice_ch:
-        new_name = VOICE_TEMPLATE.format(count=voice_count)
+        new_name = VOICE_TEMPLATE.format(count=members_count)
         if voice_ch.name != new_name:
             await voice_ch.edit(name=new_name)
     if cust_ch:
-        new_name = CUST_TEMPLATE.format(count=cust_count)
+        new_name = CUST_TEMPLATE.format(count=client_count)
         if cust_ch.name != new_name:
             await cust_ch.edit(name=new_name)
 
@@ -108,12 +112,6 @@ async def on_member_join(member):
     if role:
         await member.add_roles(role)
     await update_stats()
-
-
-@bot.event
-async def on_voice_state_update(member, before, after):
-    if before.channel != after.channel:
-        await update_stats()
 
 
 bot.run(os.getenv("BOT_TOKEN"))
