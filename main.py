@@ -4,7 +4,7 @@ from discord import app_commands
 import asyncio
 import os
 from dotenv import load_dotenv
-from shop import ShopView, post_shop, build_shop_embed
+from shop import ShopView, post_shop
 from payments import payment_checker
 
 load_dotenv()
@@ -58,6 +58,22 @@ async def purchasing(interaction: discord.Interaction):
     await interaction.followup.send("✅ Shop embed posted.", ephemeral=True)
 
 
+@bot.tree.command(name="members", description="Refresh member stat channels")
+@app_commands.checks.has_permissions(administrator=True)
+async def members(interaction: discord.Interaction):
+    await interaction.response.defer(ephemeral=True)
+    await update_stats()
+    await interaction.followup.send("✅ Channels refreshed.", ephemeral=True)
+
+
+@bot.tree.command(name="legitcheck", description="Post a legit check embed")
+@app_commands.checks.has_permissions(administrator=True)
+async def legitcheck(interaction: discord.Interaction):
+    embed = discord.Embed(description="## Are We Legit?\n*(no proof = reaction removed)*", color=0x2B2D31)
+    await interaction.channel.send(embed=embed)
+    await interaction.response.send_message("✅ Posted.", ephemeral=True)
+
+
 @bot.event
 async def on_ready():
     bot.add_view(ShopView())
@@ -77,6 +93,7 @@ async def on_member_join(member):
     role = member.guild.get_role(AUTO_ROLE_ID)
     if role:
         await member.add_roles(role)
+    await update_stats()
 
 
 @bot.event
