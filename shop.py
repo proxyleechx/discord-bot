@@ -15,14 +15,14 @@ FILE_PRICE = 2.49
 DISCOUNTS  = {1: 0, 3: 10, 5: 15, 10: 25}
 QTYS       = list(DISCOUNTS)
 
-# (label, pay_currency, network)
+# (label, pay_currency, network, emoji) — swap the emoji for a custom one like <:btc:123456789>
 CRYPTOS = [
-    ("Bitcoin", "BTC", None),
-    ("Litecoin", "LTC", None),
-    ("Ethereum", "ETH", None),
-    ("USDT (TRC20)", "USDT", "TRC20"),
-    ("Solana", "SOL", None),
-    ("TRON", "TRX", None),
+    ("Bitcoin", "BTC", None, "₿"),
+    ("Litecoin", "LTC", None, "Ł"),
+    ("Ethereum", "ETH", None, "Ξ"),
+    ("USDT (TRC20)", "USDT", "TRC20", "₮"),
+    ("Solana", "SOL", None, "◎"),
+    ("TRON", "TRX", None, "🪙"),
 ]
 
 
@@ -88,8 +88,7 @@ def build_payment_embed(qty, data):
     )
     if data.get("network"):
         embed.add_field(name="Network", value=data["network"], inline=True)
-    if data.get("qr_code"):
-        embed.set_thumbnail(url=data["qr_code"])
+    embed.set_thumbnail(url=f"https://api.qrserver.com/v1/create-qr-code/?size=300x300&data={data['address']}")
     embed.set_footer(text="Auto-confirms within ~1 min of sending  •  Expires in 30 min")
     return embed
 
@@ -97,8 +96,8 @@ def build_payment_embed(qty, data):
 class CryptoSelect(discord.ui.Select):
     def __init__(self):
         options = [
-            discord.SelectOption(label=label, value=f"{code}|{net or ''}", emoji="🪙")
-            for label, code, net in CRYPTOS
+            discord.SelectOption(label=label, value=f"{code}|{net or ''}", emoji=emoji)
+            for label, code, net, emoji in CRYPTOS
         ]
         super().__init__(placeholder="🪙  Choose payment currency", options=options)
 
